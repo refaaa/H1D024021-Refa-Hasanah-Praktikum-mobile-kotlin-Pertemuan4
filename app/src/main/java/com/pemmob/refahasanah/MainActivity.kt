@@ -35,25 +35,38 @@ class MainActivity : ComponentActivity() {
 
                     NavHost(
                         navController = navController,
-                        startDestination = "daftar_produk"
+                        startDestination = "daftar_produk" // Ubah start destination ke daftar produk
                     ) {
 
                         composable(route = "daftar_produk") {
-                            DaftarProductScreen()
+                            DaftarProductScreen(
+                                navController = navController
+                            )
                         }
 
                         composable(route = "basic_info") {
                             BasicInfoScreen(
                                 onNavigateToContact = {
-                                    navController.navigate("form_screen")
+                                    navController.navigate("hubungi_kami")
                                 }
                             )
                         }
 
-                        composable(route = "form_screen") {
+                        composable(route = "hubungi_kami") { // Route disamakan dengan yang ada di DaftarProductScreen
                             HubungiKamiScreen(
                                 navController = navController
                             )
+                        }
+
+                        composable(route = "detail/{productId}") { backStackEntry ->
+                            // Menangkap ID Produk dari parameter route
+                            val id = backStackEntry.arguments?.getString("productId")?.toIntOrNull()
+                            if (id != null) {
+                                com.pemmob.refahasanah.ui.screen.DetailProductScreen(
+                                    productId = id,
+                                    navController = navController
+                                )
+                            }
                         }
                     }
                 }
