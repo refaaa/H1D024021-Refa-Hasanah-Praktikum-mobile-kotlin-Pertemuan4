@@ -1,17 +1,9 @@
 package com.pemmob.refahasanah.ui.screen
 
-import androidx.compose.foundation.Image
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -19,46 +11,26 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import coil.compose.AsyncImage
 import com.pemmob.refahasanah.R
-import com.pemmob.refahasanah.data.dummy.DummyData
+import com.pemmob.refahasanah.util.JualanConstants.BASE_URL
 import com.pemmob.refahasanah.data.model.Category
 import com.pemmob.refahasanah.data.model.Product
-import kotlinx.coroutines.delay
-
+import com.pemmob.refahasanah.ui.viewmodel.ProductViewModel
 
 @Composable
 fun ProductItemCard(
@@ -80,22 +52,24 @@ fun ProductItemCard(
         Column(
             modifier = Modifier.padding(all = 12.dp)
         ) {
-            val image = if (product.img == "dummy_product") {
+            val imageModel: Any = if (product.img == "dummy_product") {
                 R.drawable.dummy_product
             } else {
-                R.drawable.dummy_product
+                "$BASE_URL/img/${product.img}"
             }
 
             Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Image(
-                    painter = painterResource(id = image),
+                AsyncImage(
+                    model = imageModel,
                     contentDescription = product.name ?: "",
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .clip(
+                            RoundedCornerShape(8.dp)
+                        ),
                     contentScale = ContentScale.Crop
                 )
 
@@ -110,7 +84,7 @@ fun ProductItemCard(
                             )
                     ) {
                         Text(
-                            text = product.category.name ?: "",
+                            text = product.category?.name ?: "",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(
@@ -167,7 +141,9 @@ fun CategoryItem(
     }
 
     Card(
-        modifier = Modifier.clickable { onClick() },
+        modifier = Modifier.clickable {
+            onClick()
+        },
         colors = CardDefaults.cardColors(
             containerColor = containerColor
         )
@@ -188,84 +164,101 @@ fun CategoryItem(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DaftarProductScreen(
-    navController: NavController? = null
+    navController: NavController,
+    viewModel: ProductViewModel
 ) {
+    val uiState by viewModel.uiState.collectAsState()
 
-    val context = androidx.compose.ui.platform.LocalContext.current
-
-    var selectedCategoryId by rememberSaveable {
-        mutableStateOf(
-            DummyData.categories.firstOrNull()?.id
-        )
+    var selectedCategoryId by remember {
+        mutableStateOf<Int?>(null)
     }
 
-    var searchQuery by rememberSaveable {
+    var searchQuery by remember {
         mutableStateOf("")
     }
 
-    var isLoading by rememberSaveable {
-        mutableStateOf(false)
-    }
+    val context = LocalContext.current
 
-    var filteredProducts by remember {
-        mutableStateOf<List<Product>>(emptyList())
-    }
+    when (val state = uiState) {
 
-    LaunchedEffect(
-        selectedCategoryId,
-        searchQuery
-    ) {
-        isLoading = true
+        is ProductViewModel.ProductUiState.Loading -> {
 
-        delay(timeMillis = 1000)
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
 
-        val filteredByCategory =
-            if (selectedCategoryId != null) {
-                DummyData.products.filter {
-                    it.category_id == selectedCategoryId
-                }
-            } else {
-                DummyData.products
+        is ProductViewModel.ProductUiState.Error -> {
+
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "Error: ${state.message}",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+
+        is ProductViewModel.ProductUiState.Success -> {
+
+            if (
+                selectedCategoryId == null &&
+                state.categories.isNotEmpty()
+            ) {
+                selectedCategoryId = state.categories.first().id
             }
 
-        filteredProducts =
-            if (searchQuery.isBlank()) {
-                filteredByCategory
-            } else {
-                filteredByCategory.filter {
-                    it.name?.contains(
-                        other = searchQuery,
-                        ignoreCase = true
-                    ) == true
+            val filteredByCategory =
+                if (selectedCategoryId != null) {
+                    state.products.filter {
+                        it.category_id == selectedCategoryId
+                    }
+                } else {
+                    state.products
                 }
-            }
 
-        isLoading = false
-    }
+            val filteredProducts =
+                if (searchQuery.isBlank()) {
+                    filteredByCategory
+                } else {
+                    filteredByCategory.filter {
+                        it.name?.contains(
+                            other = searchQuery,
+                            ignoreCase = true
+                        ) == true
+                    }
+                }
 
-    StatelessDaftarProduct(
-        categories = DummyData.categories,
-        selectedCategoryId = selectedCategoryId,
-        onCategorySelected = {
-            selectedCategoryId = it
-        },
-        searchQuery = searchQuery,
-        onSearchQueryChange = {
-            searchQuery = it
-        },
-        isLoading = isLoading,
-        products = filteredProducts,
-        onProductClick = { product ->
-            navController?.navigate(
-                route = "detail/${product.id}"
-            )
-        },
-        onContactUsClick = {
-            navController?.navigate(
-                route = "hubungi_kami"
+            StatelessDaftarProduct(
+                categories = state.categories,
+                selectedCategoryId = selectedCategoryId,
+                onCategorySelected = {
+                    selectedCategoryId = it
+                },
+                searchQuery = searchQuery,
+                onSearchQueryChange = {
+                    searchQuery = it
+                },
+                isLoading = false,
+                products = filteredProducts,
+                onProductClick = { product ->
+                    navController.navigate(
+                        "detail/${product.id}"
+                    )
+                },
+                onContactClick = {
+                    navController.navigate(
+                        "hubungi_kami"
+                    )
+                }
             )
         }
-    )
+    }
 }
 
 
@@ -280,8 +273,9 @@ fun StatelessDaftarProduct(
     isLoading: Boolean,
     products: List<Product>,
     onProductClick: (Product) -> Unit,
-    onContactUsClick: () -> Unit
+    onContactClick: () -> Unit
 ) {
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -293,54 +287,19 @@ fun StatelessDaftarProduct(
                     )
                 },
                 actions = {
-
                     IconButton(
-                        onClick = {}
+                        onClick = {
+                            Toast.makeText(
+                                context,
+                                "Keranjang",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     ) {
                         Icon(
                             imageVector = Icons.Default.ShoppingCart,
                             contentDescription = "Keranjang",
                             tint = Color.White
-                        )
-                    }
-
-                    // Tambahan dari Gambar 38
-                    var expanded by remember {
-                        mutableStateOf(false)
-                    }
-
-                    IconButton(
-                        onClick = {
-                            expanded = true
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreVert,
-                            contentDescription = "Menu",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = {
-                            expanded = false
-                        }
-                    ) {
-                        DropdownMenuItem(
-                            text = {
-                                Text("Hubungi Kami")
-                            },
-                            onClick = {
-                                expanded = false
-                                onContactUsClick()
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Email,
-                                    contentDescription = "Email"
-                                )
-                            }
                         )
                     }
                 },
@@ -365,21 +324,21 @@ fun StatelessDaftarProduct(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 8.dp
-                    ),
+                    .padding(16.dp),
                 singleLine = true
             )
 
             Text(
                 text = "Kategori Produk",
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(all = 16.dp)
+                modifier = Modifier.padding(
+                    horizontal = 16.dp,
+                    vertical = 8.dp
+                )
             )
 
             LazyRow(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                contentPadding = PaddingValues(
                     horizontal = 16.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -391,7 +350,9 @@ fun StatelessDaftarProduct(
                         isSelected =
                             category.id == selectedCategoryId,
                         onClick = {
-                            onCategorySelected(category.id)
+                            onCategorySelected(
+                                category.id
+                            )
                         }
                     )
                 }
@@ -416,74 +377,65 @@ fun StatelessDaftarProduct(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Memuat data...")
-                }
-
-            } else if (products.isEmpty()) {
-
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Produk tidak ditemukan.")
+                    CircularProgressIndicator()
                 }
 
             } else {
 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(count = 2),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    columns = GridCells.Fixed(
+                        count = 2
+                    ),
+                    contentPadding = PaddingValues(
                         all = 16.dp
                     ),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(16.dp),
+                    verticalArrangement =
+                        Arrangement.spacedBy(16.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(products) { product ->
 
                         ProductItemCard(
-                            product = product
-                        ) {
-                            onProductClick(product)
-                        }
+                            product = product,
+                            onClick = {
+                                onProductClick(
+                                    product
+                                )
+                            }
+                        )
                     }
                 }
+            }
+
+            Button(
+                onClick = onContactClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text("Hubungi Kami")
             }
         }
     }
 }
 
 
-@Preview(showBackground = true)
-@Composable
-fun PreviewProduct() {
-    ProductItemCard(
-        product = DummyData.products[0],
-        onClick = {}
-    )
-}
-
-
-@Preview(showBackground = true)
-@Composable
-fun PreviewCategory() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        CategoryItem(
-            category = DummyData.categories.first(),
-            isSelected = false,
-            onClick = {}
-        )
-    }
-}
-
-
-@Preview(showBackground = true, showSystemUi = true)
+@Preview(
+    showBackground = true,
+    showSystemUi = true
+)
 @Composable
 fun PreviewDaftarProductScreen() {
     MaterialTheme {
-        DaftarProductScreen()
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Preview Daftar Produk"
+            )
+        }
     }
 }

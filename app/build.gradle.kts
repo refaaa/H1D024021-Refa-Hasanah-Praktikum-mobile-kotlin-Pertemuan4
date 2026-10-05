@@ -6,14 +6,12 @@ plugins {
 android {
     namespace = "com.pemmob.refahasanah"
 
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.pemmob.refahasanah"
         minSdk = 24
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
@@ -22,9 +20,7 @@ android {
 
     buildTypes {
         release {
-            optimization {
-                enable = false
-            }
+            isMinifyEnabled = false
         }
     }
 
@@ -52,6 +48,11 @@ dependencies {
 
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
+
+    implementation (libs.retrofit)
+    implementation (libs.retrofit.converter.gson)
+
+    implementation(libs.coil.compose)
 
     testImplementation(libs.junit)
 

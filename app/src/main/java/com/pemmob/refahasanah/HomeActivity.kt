@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -11,7 +12,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.pemmob.refahasanah.ui.screen.DaftarProductScreen
 import com.pemmob.refahasanah.ui.screen.DetailProductScreen
+import com.pemmob.refahasanah.ui.screen.HubungiKamiScreen
 import com.pemmob.refahasanah.ui.theme.JualanTheme
+import com.pemmob.refahasanah.ui.viewmodel.ProductViewModel
 
 class HomeActivity : ComponentActivity() {
 
@@ -22,26 +25,29 @@ class HomeActivity : ComponentActivity() {
 
         setContent {
             JualanTheme {
-
                 val navController = rememberNavController()
+
+                val productViewModel: ProductViewModel = viewModel()
 
                 NavHost(
                     navController = navController,
                     startDestination = "daftar_produk"
                 ) {
-
                     composable(
                         route = "daftar_produk"
                     ) {
                         DaftarProductScreen(
-                            navController = navController
+                            navController = navController,
+                            viewModel = productViewModel
                         )
                     }
 
                     composable(
                         route = "detail/{productId}",
                         arguments = listOf(
-                            navArgument(name = "productId") {
+                            navArgument(
+                                name = "productId"
+                            ) {
                                 type = NavType.IntType
                             }
                         )
@@ -54,6 +60,15 @@ class HomeActivity : ComponentActivity() {
 
                         DetailProductScreen(
                             productId = productId,
+                            navController = navController,
+                            viewModel = productViewModel
+                        )
+                    }
+
+                    composable(
+                        route = "hubungi_kami"
+                    ) {
+                        HubungiKamiScreen(
                             navController = navController
                         )
                     }
