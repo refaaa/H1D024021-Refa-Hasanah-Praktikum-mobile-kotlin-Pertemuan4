@@ -7,24 +7,10 @@
 
 ---
 
-## Pertemuan 4
+## Pertemuan 5
 
 ## Output
 
-### Hubungi Kami 
-
-<img width="360" alt="hubungi kami pertemuan 4" src="https://github.com/user-attachments/assets/14914744-931f-4d8c-b0ab-50c9c056d9de" />
-
-
----
-
-### Daftar Produk 
-
-<img width="360" alt="daftar produk pertemuan 4" src="https://github.com/user-attachments/assets/373fabce-9722-4c91-b7b5-13e36d464c60" />
-
-
----
-
-### Detail Produk
-
-<img width="360" alt="detail produk pertemuan 4" src="https://github.com/user-attachments/assets/2552370a-2b5c-4a14-aef9-3010a1d09f79" />
+| Detail Produk | Daftar Produk |
+|:---:|:---:|
+| <img width="280" alt="Daftar Produk Pertemuan 5" src="https://github.com/user-attachments/assets/fccb606b-31d3-4248-b37c-9367a619e033" /> | <img width="280" alt="Detail Produk Pertemuan 5" src="https://github.com/user-attachments/assets/95697308-3f7b-4631-bf3f-a9babd57fade" /> |
